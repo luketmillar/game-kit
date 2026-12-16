@@ -1,0 +1,29 @@
+{
+  "name": "twixt",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "node scripts/build-bot.mjs && next dev --hostname 0.0.0.0",
+    "build": "node scripts/build-bot.mjs && next build",
+    "start": "next start --hostname 0.0.0.0",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test tests/*.test.ts",
+    "test:rooms": "node --import tsx scripts/test-rooms.mjs",
+    "test:dots-rooms": "node scripts/test-dots-rooms.mjs",
+    "test:dots-multi": "node --import tsx scripts/test-dots-multi.ts"
+  },
+  "dependencies": {
+    "next": "^16.0.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "lucide-react": "^0.468.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^5.7.0",
+    "tsx": "^4.20.0",
+    "esbuild": "^0.28.2"
+  }
+}

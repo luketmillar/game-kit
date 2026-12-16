@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import { randomInt } from "node:crypto";
+let input="";for await(const chunk of process.stdin)input+=chunk;
+const config=JSON.parse(input),endpoint=new URL("/rest/v1/twixt_rooms",config.SUPABASE_URL);
+const headers={apikey:config.SUPABASE_PUBLISHABLE_KEY,"Content-Type":"application/json"};
+const visible=await fetch(endpoint,{headers:{...headers,"x-twixt-token":config.SUPABASE_TWIXT_TOKEN}});
+assert.equal(visible.status,200);const serverRows=await visible.json();assert.ok(serverRows.length>0,"integration checks should have saved a room");
+const hidden=await fetch(endpoint,{headers});assert.equal(hidden.status,200);assert.deepEqual(await hidden.json(),[],"publishable key alone must not expose room data");
+const alphabet="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",code=Array.from({length:6},()=>alphabet[randomInt(alphabet.length)]).join("");
+const data={...serverRows[0].data,code,version:0,createdAt:Date.now()};
+const denied=await fetch(endpoint,{method:"POST",headers,body:JSON.stringify({code,data,version:0,expires_at:new Date(Date.now()+86400000).toISOString()})});
+assert.ok([401,403].includes(denied.status),"writes without the app token must be rejected");
+const wrong=await fetch(endpoint,{headers:{...headers,"x-twixt-token":"invalid"}});assert.equal(wrong.status,200);assert.deepEqual(await wrong.json(),[]);
+console.log("Passed: server access, no anonymous room reads, rejected anonymous writes, and rejected incorrect app tokens.");
