@@ -1,7 +1,11 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { inCheck, legalMoves, PIECE_NAMES, squareName, type ChessMove, type ChessRoom, type Piece } from "@/lib/mini-chess";
+import { chessTransition, type ChessSnapshot, type ChessTransition } from "@/lib/chess-motion";
+
+const MOVE_DURATION = 260;
+type Motion = ChessTransition & { key: string; flipped: boolean };
 
 const drawings = {
   pawn: <><circle cx="22" cy="12" r="5.5"/><path d="M18 18h8l-1 8 6 8H13l6-8zM12 35h20v5H12z"/></>,
@@ -18,14 +22,31 @@ export function ChessPiece({ piece }: { piece: Piece }) {
 export default function ChessBoard({ game, interactive, flipped, onMove }: { game: ChessRoom; interactive: boolean; flipped: boolean; onMove: (move: ChessMove) => void }) {
   const [selection, setSelection] = useState<{ square: number; version: number } | null>(null);
   const [focused, setFocused] = useState(flipped ? 4 : 20);
+  const [motion, setMotion] = useState<Motion | null>(null);
+  const previous = useRef<(ChessSnapshot & { flipped: boolean }) | null>(null);
   const targets = useRef(new Map<number, HTMLButtonElement>());
+  const position = `${game.code}:${game.round}:${game.moveCount}`;
+  const activeMotion = motion?.key === position ? motion : null;
+  const boardFlipped = activeMotion?.flipped ?? flipped;
+  useLayoutEffect(() => {
+    const before = previous.current;
+    previous.current = { code: game.code, round: game.round, moveCount: game.moveCount, board: game.board.slice(), flipped };
+    const transition = before && chessTransition(before, game);
+    if (!transition || window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setMotion(null); return; }
+    // Finish the move in the moving player's view before local play turns
+    // the board to the next player. Online and bot views stay put.
+    setMotion({ ...transition, key: position, flipped: before.flipped });
+    const timer = setTimeout(() => setMotion(null), MOVE_DURATION);
+    return () => clearTimeout(timer);
+  }, [game.code, game.round, game.moveCount, flipped]);
   const selected = selection?.version === game.version ? selection.square : null;
-  const moves = interactive ? legalMoves(game) : [];
+  const enabled = interactive && !activeMotion;
+  const moves = enabled ? legalMoves(game) : [];
   const destinations = moves.filter(m => m.from === selected);
   const check = inCheck(game);
-  const displaySquare = (i: number) => flipped ? 24 - i : i;
+  const displaySquare = (i: number) => boardFlipped ? 24 - i : i;
   function choose(square: number) {
-    if (!interactive) return;
+    if (!enabled) return;
     const move = destinations.find(m => m.to === square);
     if (move) { onMove(move); setSelection(null); return; }
     setSelection(game.board[square]?.color === game.turn && selected !== square ? { square, version: game.version } : null);
@@ -37,7 +58,7 @@ export default function ChessBoard({ game, interactive, flipped, onMove }: { gam
         const legal = destinations.some(m => m.to === square);
         const last = game.lastMove?.from === square || game.lastMove?.to === square;
         const checked = check && piece?.type === "king" && piece.color === game.turn;
-        return <div role="gridcell" key={square} aria-selected={selected === square} aria-rowindex={row + 1} aria-colindex={col + 1}><button ref={el => { if (el) targets.current.set(square, el); else targets.current.delete(square); }} type="button" className={`chess-square ${(row + col) % 2 ? "dark" : "light"} ${selected === square ? "selected" : ""} ${last ? "last-move" : ""} ${checked ? "in-check" : ""} ${legal ? "legal" : ""}`} tabIndex={focused === square ? 0 : -1} aria-label={`${squareName(square)}${piece ? `, ${piece.color} ${PIECE_NAMES[piece.type].toLowerCase()}` : ", empty"}${legal ? ", legal move" : ""}${checked ? ", check" : ""}`} aria-disabled={!interactive} onFocus={() => setFocused(square)} onClick={() => choose(square)} onKeyDown={event => {
+        return <div role="gridcell" key={square} aria-selected={selected === square} aria-rowindex={row + 1} aria-colindex={col + 1}><button ref={el => { if (el) targets.current.set(square, el); else targets.current.delete(square); }} type="button" className={`chess-square ${(row + col) % 2 ? "dark" : "light"} ${selected === square ? "selected" : ""} ${last ? "last-move" : ""} ${checked ? "in-check" : ""} ${legal ? "legal" : ""}`} tabIndex={focused === square ? 0 : -1} aria-label={`${squareName(square)}${piece ? `, ${piece.color} ${PIECE_NAMES[piece.type].toLowerCase()}` : ", empty"}${legal ? ", legal move" : ""}${checked ? ", check" : ""}`} aria-disabled={!enabled} onFocus={() => setFocused(square)} onClick={() => choose(square)} onKeyDown={event => {
           if (event.key === "Escape") { setSelection(null); return; }
           const direction = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[event.key];
           if (!direction) return;
@@ -46,11 +67,21 @@ export default function ChessBoard({ game, interactive, flipped, onMove }: { gam
           if (nx >= 0 && nx < 5 && ny >= 0 && ny < 5) targets.current.get(displaySquare(ny * 5 + nx))?.focus();
         }}>
           {col === 0 && <span className="chess-rank-label" aria-hidden="true">{squareName(square)[1]}</span>}
-          {piece && <ChessPiece piece={piece}/>}
+          {piece && <span className={`chess-square-piece ${activeMotion?.moving.some(m => m.to === square) ? "chess-moving-target" : ""}`}><ChessPiece piece={piece}/></span>}
           {legal && <span className={piece ? "chess-capture-hint" : "chess-move-hint"} aria-hidden="true"/>}
           {row === 4 && <span className="chess-file-label" aria-hidden="true">{squareName(square)[0]}</span>}
         </button></div>;
       })}</div>)}
+      {activeMotion && <div className="chess-motion" aria-hidden="true" style={{ "--chess-move-duration": `${MOVE_DURATION}ms` } as CSSProperties}>
+        {activeMotion.captured.map(({ piece, square }) => {
+          const at = displaySquare(square);
+          return <div key={`capture:${square}`} className="chess-motion-piece chess-captured-piece" style={{ left: `${at % 5 * 20}%`, top: `${Math.floor(at / 5) * 20}%` }}><ChessPiece piece={piece}/></div>;
+        })}
+        {activeMotion.moving.map(({ piece, from, to }) => {
+          const start = displaySquare(from), end = displaySquare(to);
+          return <div key={`${position}:${from}`} className="chess-motion-piece chess-sliding-piece" style={{ left: `${end % 5 * 20}%`, top: `${Math.floor(end / 5) * 20}%`, "--chess-from-x": `${(start % 5 - end % 5) * 100}%`, "--chess-from-y": `${(Math.floor(start / 5) - Math.floor(end / 5)) * 100}%` } as CSSProperties}><ChessPiece piece={piece}/></div>;
+        })}
+      </div>}
     </div>
   </div>;
 }
