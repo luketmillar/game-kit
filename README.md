@@ -1,10 +1,20 @@
 # Game Kit
 
-A minimal, web-only Twixt game for two people. A top-down pegboard, private invite links or six-character codes, alternating turns, and a board oriented to each player. No accounts.
+A minimal web game collection: Twixt, Dots and Boxes, and Mini-chess. Private invite links or six-character codes, local play, and bots. No accounts.
 
 Choose **Online** to invite a friend, **Local** to share one screen, or **Bot** for an Easy or Hard opponent. Local games turn the board to the current player’s perspective after every move, with fixed Player 1 and Player 2 seats. Local progress saves on the device; reload `/?local=1` or use **Resume local game** to return. Swapping sides, editing links, resigning, and rematches work in local play, too.
 
-Dots and Boxes lives at `/dots-and-boxes`, with a game switcher in both games’ headers.
+Dots and Boxes lives at `/dots-and-boxes` and Mini-chess at `/mini-chess`, with a game switcher in every game’s header.
+
+## Mini-chess
+
+Chess on a **5 × 5 board**, with **rook, knight, bishop, queen, king** from left to right on both back ranks and five pawns in front of each. White’s king starts at the bottom right (e1), Black’s at the top right (e5), and White moves first. Select a piece, then a highlighted destination. Arrow keys navigate the board; Enter or Space selects a piece or makes a move. Your color is assigned at random for each new game. The board automatically turns so your pieces are always at the bottom, playing up. Local play turns the board to the current player after each move.
+
+Choose **Online** to share a private invite link or six-character code, **Local** to share a screen, or **Bot** to play a browser worker opponent. Online games use player names, private sessions, server-validated moves, and the existing version-checked room store. Local and Bot games save on this device and offer **Continue** from setup. Rematches swap colors and automatically update your view.
+
+Standard chess movement, captures, check, checkmate, and stalemate apply. Pawns may advance two squares from their starting rank when the path is clear, capture en passant on the immediate reply, and promote to a queen, rook, bishop, or knight. The single rook allows queenside castling: the king moves from e1 to c1 (or e5 to c5), and the rook moves from a1 to d1 (or a5 to d5). Both pieces must be unmoved, all intervening squares empty, and the king cannot start in, cross, or land in check. Insufficient material, fivefold repetition, and the 75-move rule draw automatically. A **Claim draw** button appears on the current player’s turn for threefold repetition or the 50-move rule.
+
+Existing Supabase deployments must apply `supabase/migrations/20261216201128_mini_chess_rooms.sql` to permit the new game kind. Local, Redis, and hosted D1 storage need no schema change. The hosted client, room API, and worker build include all three games.
 
 ## Dots and Boxes
 
@@ -16,7 +26,7 @@ Each 8 × 8 board starts with a dense random crossword-inspired pattern of solid
 
 Use arrow keys to move between available lines and Enter or Space to draw one. Enlarge the board for more precise touch placement. Local and Bot games save on this device and offer a Continue link. Bot mode runs on this device in a worker. Online room creation rejects bot seats. Two-player endgames use bounded search; larger tables use captures, safe moves, and chain analysis without assuming a two-player zero-sum game.
 
-Both games share the existing version-checked room API and storage. Existing Supabase deployments must apply `supabase/migrations/20261216000000_dots_rooms.sql` before they can create Dots and Boxes rooms. The 2–4 player seat configuration fits in the existing JSON room data and needs no further schema migration. Local, Redis, and hosted D1 storage need no schema changes.
+All three games share the existing version-checked room API and storage. Existing Supabase deployments must apply `supabase/migrations/20261216000000_dots_rooms.sql` before they can create Dots and Boxes rooms. The 2–4 player seat configuration fits in the existing JSON room data and needs no further schema migration. Local, Redis, and hosted D1 storage need no schema changes.
 
 ## Run
 
@@ -69,3 +79,5 @@ npm run build
 With the server running, `npm run test:rooms` checks the two-player API, invitations, join races, turn enforcement, duplicate moves, swaps, automatic links, restoration, and rematches. Set `TEST_BASE_URL` for a different server.
 
 `npm run test:dots-rooms` checks a full Dots and Boxes round, shared patterns, player authentication, stale writes, scoring turns, restoration, and rematches. `npm run test:dots-multi` checks three- and four-player invite races, people-only online rooms, scoring, and rematches. The unit suite also validates 1,000 generated patterns, every seat combination, resignation, shared wins, legacy saves, and complete games.
+
+`npm run test:chess-rooms` checks Mini-chess against the running Next.js server and its configured storage: invitations, authentication, turns, captures, stale writes, restoration, resignation, and rematches. The unit suite covers movement, king safety, castling, en passant, promotion, checkmate, stalemate, draw rules, bot games, and the hosted D1 API.

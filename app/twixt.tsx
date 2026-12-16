@@ -21,6 +21,7 @@ function DifficultyPicker({ value, onChange }: { value: BotDifficulty; onChange:
 async function api(path: string, body?: object, token?: string) {
   const response = await fetch(`/api/rooms${path}`, { method: body ? "POST" : "GET", headers: { ...(body ? { "Content-Type": "application/json" } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}), cache: "no-store", signal: AbortSignal.timeout(12000) });
   const data = await response.json();
+  if (data.room?.kind === "mini-chess" || data.kind === "mini-chess") { location.assign(`/mini-chess?room=${data.room?.code ?? path.slice(1)}`); throw new Error("Opening your Mini-chess table…"); }
   if (data.room?.kind === "dots" || data.kind === "dots") { location.assign(`/dots-and-boxes?room=${data.room?.code ?? path.slice(1)}`); throw new Error("Opening your Dots and Boxes table…"); }
   return { ...data, ok: response.ok, status: response.status };
 }
@@ -294,7 +295,7 @@ export default function Twixt() {
   return <div className="app-shell twixt-shell">
     <header className="site-header">
       <button className="wordmark" onClick={() => room ? setModal("leave") : home()} aria-label="Twixt home"><Mark/><span>twixt<span className="brand-dot">.</span></span></button>
-      <nav className="game-switcher" aria-label="Choose game"><a href="/" aria-current="page">Twixt</a><a href="/dots-and-boxes">Dots & boxes</a></nav>
+      <nav className="game-switcher" aria-label="Choose game"><a href="/" aria-current="page">Twixt</a><a href="/dots-and-boxes">Dots & boxes</a><a href="/mini-chess">Mini-chess</a></nav>
       <button className="text-button help-button" onClick={() => setModal("tutorial")}><HelpCircle size={16}/><span>How to play</span></button>
     </header>
 

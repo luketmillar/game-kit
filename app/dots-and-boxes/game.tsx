@@ -24,6 +24,7 @@ function savedGame(): { room: DotsRoom; mode: LocalMode } | null {
 async function api(path: string, body?: object, token?: string) {
   const response = await fetch(`/api/rooms${path}`, { method: body ? "POST" : "GET", headers: { ...(body ? { "Content-Type": "application/json" } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}), cache: "no-store", signal: AbortSignal.timeout(12000) });
   const data = await response.json();
+  if (data.room?.kind === "mini-chess" || data.kind === "mini-chess") { location.assign(`/mini-chess?room=${data.room?.code ?? path.slice(1)}`); throw new Error("Opening your Mini-chess table…"); }
   if (data.room?.kind === "twixt" || data.kind === "twixt") { location.assign(`/?room=${data.room?.code ?? path.slice(1)}`); throw new Error("Opening your Twixt table…"); }
   return { ...data, ok: response.ok, status: response.status };
 }
@@ -263,7 +264,7 @@ export default function DotsAndBoxes() {
   return <div className="app-shell dots-shell">
     <header className="site-header">
       <a className="dots-wordmark" href={PATH} onClick={e => { e.preventDefault(); room ? setDialog("leave") : home(); }} aria-label="Dots and Boxes home"><svg viewBox="0 0 28 28" width="27" height="27" aria-hidden="true"><path d="M5 5H23V23H5Z" stroke="currentColor" strokeWidth="2" fill="none"/>{[[5,5],[23,5],[5,23],[23,23]].map(([x,y]) => <circle key={`${x}${y}`} cx={x} cy={y} r="3.5" fill="currentColor"/>)}</svg><span>dots <span className="dots-amp">&</span> boxes<span className="brand-dot">.</span></span></a>
-      <nav className="game-switcher" aria-label="Choose game"><a href="/">Twixt</a><a href={PATH} aria-current="page">Dots & boxes</a></nav>
+      <nav className="game-switcher" aria-label="Choose game"><a href="/">Twixt</a><a href={PATH} aria-current="page">Dots & boxes</a><a href="/mini-chess">Mini-chess</a></nav>
       <button className="text-button help-button" onClick={() => setDialog("rules")}><HelpCircle size={16}/><span>How to play</span></button>
     </header>
     <main className={`game-layout dots-layout ${!room || room.status === "waiting" ? "dots-home-layout" : ""}`}>

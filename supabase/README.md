@@ -12,4 +12,4 @@ Twixt's server uses a Supabase publishable key plus a separate app token in serv
 
 Room updates compare the room version atomically. Player bearer tokens remain private in their browsers; the database stores only hashed player identities. Rooms expire after 48 hours and expired Twixt rows are cleaned when a new game is created.
 
-Dots and Boxes is part of the same Game Kit application and shares this room store. Apply `migrations/20261216000000_dots_rooms.sql` after the original migration to permit `kind: "dots"` in room data. The existing app token, RLS policies, and atomic version checks continue to apply to both games.
+Dots and Boxes and Mini-chess share this room store. Apply `migrations/20261216000000_dots_rooms.sql` after the original migration, then `migrations/20261216201128_mini_chess_rooms.sql`, to permit all three game kinds. The existing app token, RLS policies, and atomic version checks continue to apply to every game.

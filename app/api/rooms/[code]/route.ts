@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { assertOnlineRoom, joinRoom, placePeg, requestRematch, resign, roomFull, startRoom, swapSides, viewRoom } from "@/lib/rooms";
+import { claimDraw, assertOnlineRoom, joinRoom, placePeg, requestRematch, resign, roomFull, startRoom, swapSides, viewRoom } from "@/lib/rooms";
 import { readRoom, RoomStorageError, saveRoom } from "@/lib/store";
 import { newToken, playerId } from "@/lib/identity";
 
@@ -34,7 +34,7 @@ export async function POST(request: NextRequest, context: Context) {
     const code = codeOf((await context.params).code);
     if (Number(request.headers.get("content-length") || 0) > 100000) throw new Error("That request is too large.");
     const data = await request.json();
-    if (!["join", "start", "move", "swap", "resign", "rematch"].includes(data.action)) throw new Error("Unknown game action.");
+    if (!["join", "start", "move", "swap", "resign", "rematch", "draw"].includes(data.action)) throw new Error("Unknown game action.");
     const token = data.action === "join" ? newToken() : tokenOf(request);
     const id = playerId(token);
     for (let attempt = 0; attempt < 5; attempt++) {
@@ -50,6 +50,7 @@ export async function POST(request: NextRequest, context: Context) {
         if (data.action === "start") startRoom(room, id);
         if (data.action === "swap") swapSides(room, id);
         if (data.action === "resign") resign(room, id);
+        if (data.action === "draw") claimDraw(room, id);
         if (data.action === "rematch") requestRematch(room, id);
       }
       if (await saveRoom(room, expected)) return NextResponse.json({ room: viewRoom(room, id), ...(data.action === "join" ? { token } : {}) }, { headers });

@@ -10,7 +10,8 @@
     "test": "node --import tsx --test tests/*.test.ts",
     "test:rooms": "node --import tsx scripts/test-rooms.mjs",
     "test:dots-rooms": "node scripts/test-dots-rooms.mjs",
-    "test:dots-multi": "node --import tsx scripts/test-dots-multi.ts"
+    "test:dots-multi": "node --import tsx scripts/test-dots-multi.ts",
+    "test:chess-rooms": "node scripts/test-mini-chess-rooms.mjs"
   },
   "dependencies": {
     "next": "^16.0.0",

@@ -60,7 +60,7 @@ export async function readRoom(code: string): Promise<Room | null> {
     }
   }
   const room: Room | null = raw ? JSON.parse(raw) : null;
-  if (room && room.kind !== "twixt" && room.kind !== "dots")
+  if (room && room.kind !== "twixt" && room.kind !== "dots" && room.kind !== "mini-chess")
     throw new Error(
       "This is an older game. Start a new Twixt game.",
     );

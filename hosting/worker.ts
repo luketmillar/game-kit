@@ -1,9 +1,10 @@
-import { assertOnlineRoom, createRoom, joinRoom, placePeg, requestRematch, resign, roomFull, startRoom, swapSides, viewRoom, type Room } from "../lib/rooms";
+import { claimDraw, assertOnlineRoom, createRoom, joinRoom, placePeg, requestRematch, resign, roomFull, startRoom, swapSides, viewRoom, type Room } from "../lib/rooms";
 
 declare const __CLIENT_JS__: string;
 declare const __CLIENT_CSS__: string;
 declare const __BOT_JS__: string;
 declare const __DOTS_BOT_JS__: string;
+declare const __CHESS_BOT_JS__: string;
 declare const __ICON__: string;
 interface Statement {
   bind(...values: unknown[]): Statement;
@@ -58,7 +59,7 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
     }
     if (request.method !== "POST") return json({error:"Method not allowed."},405);
     const data = await bodyOf(request);
-    if (!["join","start","move","swap","resign","rematch"].includes(data.action)) throw new Error("Unknown game action.");
+    if (!["join","start","move","swap","resign","rematch","draw"].includes(data.action)) throw new Error("Unknown game action.");
     const token = data.action === "join" ? randomToken() : bearer, id = await identity(token);
     for (let attempt=0;attempt<5;attempt++) {
       const room = await readRoom(env.DB,code);
@@ -73,6 +74,7 @@ export async function handleApi(request: Request, env: Env): Promise<Response> {
         if (data.action === "start") startRoom(room,id);
         if (data.action === "swap") swapSides(room,id);
         if (data.action === "resign") resign(room,id);
+        if (data.action === "draw") claimDraw(room, id);
         if (data.action === "rematch") requestRematch(room,id);
       }
       if (await saveRoom(env.DB,room,expected)) return json({room:viewRoom(room,id),...(data.action==="join"?{token}:{})});
@@ -98,8 +100,9 @@ export default {
     if (path === "/app.css") return new Response(__CLIENT_CSS__,{headers:{...baseHeaders,"Content-Type":"text/css; charset=utf-8","Cache-Control":"public,max-age=300"}});
     if (path === "/bot-worker.js") return new Response(__BOT_JS__,{headers:{...baseHeaders,"Content-Type":"text/javascript; charset=utf-8","Cache-Control":"no-cache"}});
     if (path === "/dots-bot-worker.js") return new Response(__DOTS_BOT_JS__,{headers:{...baseHeaders,"Content-Type":"text/javascript; charset=utf-8","Cache-Control":"no-cache"}});
+    if (path === "/chess-bot-worker.js") return new Response(__CHESS_BOT_JS__,{headers:{...baseHeaders,"Content-Type":"text/javascript; charset=utf-8","Cache-Control":"no-cache"}});
     if (path === "/icon.svg") return new Response(__ICON__,{headers:{...baseHeaders,"Content-Type":"image/svg+xml"}});
-    if (path !== "/" && path !== "/dots-and-boxes") return new Response("Not found",{status:404});
-    return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f3f0e8"><title>${path === "/dots-and-boxes" ? "dots &amp; boxes — A little room for strategy" : "twixt — A meeting of minds"}</title><meta name="description" content="Play Twixt or Dots and Boxes with a friend or a strategic bot."><link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/app.css"></head><body><div id="root"></div><script type="module" src="/app.js"></script></body></html>`,{headers:{...baseHeaders,"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store"}});
+    if (path !== "/" && path !== "/dots-and-boxes" && path !== "/mini-chess") return new Response("Not found",{status:404});
+    return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f3f0e8"><title>${path === "/mini-chess" ? "mini-chess — A little room for strategy" : path === "/dots-and-boxes" ? "dots &amp; boxes — A little room for strategy" : "twixt — A meeting of minds"}</title><meta name="description" content="Play Twixt, Dots and Boxes, or Mini-chess with a friend or a strategic bot."><link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/app.css"></head><body><div id="root"></div><script type="module" src="/app.js"></script></body></html>`,{headers:{...baseHeaders,"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store"}});
   }
 };
