@@ -44,7 +44,7 @@ Choose **Bot**, **Easy** or **Hard**, then **Play the bot**, for a browser-local
 
 ## Published version
 
-The production app is hosted by the existing Vercel project **twixt** at https://twixt-phi.vercel.app. Its GitHub connection deploys the `main` branch to production and creates previews for other branches and pull requests. Keep the Supabase environment variables in Vercel project settings; they are not part of the repository. Use `.env.example` for local setup.
+The private source repository is [luketmillar/game-kit](https://github.com/luketmillar/game-kit). It is connected to the existing Vercel project **twixt** at https://twixt-phi.vercel.app. Pushes to `main` deploy to production; other branches and pull requests receive preview deployments. Keep the Supabase environment variables in Vercel project settings; they are not part of the repository. Use `.env.example` for local setup.
 
 The Sites build uses `hosting/worker.ts` with D1 for persistent shared rooms and atomic version-checked updates. The client and bot use the same game rules as the Next.js app. `node hosting/build.mjs` builds the single Worker artifact; `hosting/drizzle` contains the schema migration. No Redis configuration is required for the published Sites version.
 
